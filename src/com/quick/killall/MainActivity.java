@@ -62,13 +62,8 @@ public class MainActivity extends Activity {
             return;
         }
         requestBinder();
-        // Shizuku service may be down (e.g. after reboot) - start it ourselves
-        new Thread(() -> {
-            AdbClient.startShizuku(this);
-            try { Thread.sleep(1500); } catch (InterruptedException ignored) {}
-            runOnUiThread(this::requestBinder);
-        }, "shizuku-start").start();
-        handler.postDelayed(this::fallbackKill, 8000);
+        handler.postDelayed(this::requestBinder, 1500);
+        handler.postDelayed(this::fallbackKill, 4000);
     }
 
     private void requestBinder() {
