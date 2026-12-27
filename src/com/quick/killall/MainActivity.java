@@ -103,7 +103,7 @@ public class MainActivity extends Activity {
 
     private void killViaShizuku() {
         String cmd = "pm list packages -3 | cut -d: -f2"
-                + " | grep -vE '^(com\\\\.quick\\\\.killall|moe\\\\.shizuku\\\\.privileged\\\\.api)$'"
+                + " | grep -vF -e com.quick.killall -e moe.shizuku.privileged.api"
                 + " | while read p; do am force-stop $p; echo $p; done";
         try {
             Method m = Shizuku.class.getDeclaredMethod("newProcess",
