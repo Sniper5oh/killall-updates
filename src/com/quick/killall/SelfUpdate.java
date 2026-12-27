@@ -23,7 +23,7 @@ public class SelfUpdate {
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
             try {
-                String json = fetch(VERSION_URL);
+                String json = fetch(VERSION_URL + "?t=" + System.currentTimeMillis());
                 int remote = Integer.parseInt(
                         json.replaceAll(".*\"versionCode\"\\s*:\\s*", "").replaceAll("[^0-9].*", ""));
                 int local = app.getPackageManager()
