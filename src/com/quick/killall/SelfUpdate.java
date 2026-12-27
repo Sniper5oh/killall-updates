@@ -19,7 +19,7 @@ public class SelfUpdate {
     private static final String VERSION_URL = BASE + "/version.json";
     private static final String APK_URL = BASE + "/killall.apk";
 
-    public static void check(Context ctx) {
+    public static void check(Context ctx, Runnable onDone) {
         final Context app = ctx.getApplicationContext();
         new Thread(() -> {
             try {
@@ -36,6 +36,7 @@ public class SelfUpdate {
             } catch (Throwable t) {
                 Log.e(TAG, "update check failed", t);
             }
+            if (onDone != null) onDone.run();
         }, "selfupdate").start();
     }
 

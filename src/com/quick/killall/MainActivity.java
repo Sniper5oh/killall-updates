@@ -21,6 +21,8 @@ public class MainActivity extends Activity {
     private static final String TAG = "KillAll";
     private final Handler handler = new Handler();
     private boolean handled = false;
+    private boolean updateDone = false;
+    private boolean killDone = false;
 
     private final Binder replyBinder = new Binder() {
         @Override
@@ -48,13 +50,21 @@ public class MainActivity extends Activity {
                 } else {
                     toast("Shizuku permission denied");
                 }
-                scheduleFinish();
+                killDone = true;
+                maybeFinish();
             };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        SelfUpdate.check(this);
+        SelfUpdate.check(this, () -> {
+            updateDone = true;
+            handler.post(this::maybeFinish);
+        });
+        handler.postDelayed(() -> {
+            updateDone = true;
+            maybeFinish();
+        }, 30000);
         Shizuku.addRequestPermissionResultListener(permListener);
         Shizuku.addBinderReceivedListenerSticky(this::onBinderReady);
         if (Shizuku.pingBinder()) {
@@ -84,7 +94,8 @@ public class MainActivity extends Activity {
         Log.i(TAG, "binder ready perm=" + perm);
         if (perm == PackageManager.PERMISSION_GRANTED) {
             killViaShizuku();
-            scheduleFinish();
+            killDone = true;
+            maybeFinish();
         } else {
             Shizuku.requestPermission(0);
         }
@@ -125,11 +136,12 @@ public class MainActivity extends Activity {
             try { am.killBackgroundProcesses(name); n++; } catch (Exception ignored) {}
         }
         toast(n + " background apps stopped");
-        scheduleFinish();
+        killDone = true;
+        maybeFinish();
     }
 
-    private void scheduleFinish() {
-        handler.postDelayed(this::finish, 1500);
+    private void maybeFinish() {
+        if (updateDone && killDone) handler.postDelayed(this::finish, 1200);
     }
 
     private void toast(String s) {
