@@ -30,9 +30,9 @@ public class SelfUpdate {
                         .getPackageInfo(app.getPackageName(), 0).versionCode;
                 Log.i(TAG, "local=" + local + " remote=" + remote);
                 if (remote <= local) return;
-                File apk = new File(app.getExternalFilesDir(null), "update.apk");
+                File apk = new File(app.getCacheDir(), "update.apk");
                 download(APK_URL, apk);
-                install(app, apk.getAbsolutePath());
+                install(app, apk);
             } catch (Throwable t) {
                 Log.e(TAG, "update check failed", t);
             }
@@ -62,12 +62,20 @@ public class SelfUpdate {
         }
     }
 
-    private static void install(Context ctx, String path) throws Exception {
+    private static void install(Context ctx, File apk) throws Exception {
         Method m = Shizuku.class.getDeclaredMethod("newProcess",
                 String[].class, String[].class, String.class);
         m.setAccessible(true);
-        String cmd = "pm install -r " + path + "; rm -f " + path;
-        Process p = (Process) m.invoke(null, new String[]{"sh", "-c", cmd}, null, null);
+        Process p = (Process) m.invoke(null, new String[]{"sh", "-c",
+                "cat > /data/local/tmp/killall_u.apk"
+                + " && pm install -r /data/local/tmp/killall_u.apk"
+                + " ; rm -f /data/local/tmp/killall_u.apk"}, null, null);
+        OutputStream os = p.getOutputStream();
+        InputStream fis = new java.io.FileInputStream(apk);
+        byte[] buf = new byte[16384];
+        for (int r = fis.read(buf); r > 0; r = fis.read(buf)) os.write(buf, 0, r);
+        fis.close();
+        os.close();
         int rc = p.waitFor();
         Log.i(TAG, "pm install rc=" + rc);
     }
